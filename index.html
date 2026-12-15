@@ -244,7 +244,7 @@ ol.steps{margin:8px 0;padding-left:22px;line-height:1.75;font-size:14px}
   <section class="view" id="view-settings">
     <div class="card">
       <h2>Đồng bộ Google Sheet</h2>
-      <p class="sub">Dán URL Web App của Google Apps Script (kết thúc bằng <code>/exec</code>). URL chỉ lưu trên thiết bị này. Chưa cấu hình hoặc mất mạng, ứng dụng vẫn dùng bình thường và tự gửi lại khi có kết nối.</p>
+      <p class="sub">URL Web App của Google Apps Script đã được gắn sẵn trong ứng dụng, mở trên thiết bị nào cũng tự đồng bộ về cùng một Google Sheet. Khi mất mạng, ứng dụng vẫn dùng bình thường và tự gửi lại khi có kết nối. Muốn đổi sang bảng tính khác thì dán URL <code>/exec</code> mới vào ô dưới đây.</p>
       <div class="field"><label for="scriptUrl">URL Apps Script Web App</label>
         <input id="scriptUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" autocomplete="off" spellcheck="false"></div>
       <div class="row" style="margin-top:12px">
@@ -338,13 +338,18 @@ function nowTime(){ var d=new Date(); return String(d.getHours()).padStart(2,"0"
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function $(id){ return document.getElementById(id); }
 
+var DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwmUVF2uLtlFO3TSI80VeeicicOdEU8IKxucyMU7mfPlPrPxMK3ppDZlgjqebV6Frx3QQ/exec";
 var state = load();
 function load(){
   try{
     var raw = localStorage.getItem(LS_KEY);
-    if(raw){ var s = JSON.parse(raw); if(s && s.classes) return s; }
+    if(raw){ var s = JSON.parse(raw); if(s && s.classes){
+      s.settings = s.settings || {};
+      if(!s.settings.url) s.settings.url = DEFAULT_SCRIPT_URL;
+      return s;
+    } }
   }catch(e){}
-  return { classes:[], students:[], sessions:{}, queue:[], settings:{url:""}, ui:{classId:""} };
+  return { classes:[], students:[], sessions:{}, queue:[], settings:{url:DEFAULT_SCRIPT_URL}, ui:{classId:""} };
 }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} updateSyncPill(); }
 
