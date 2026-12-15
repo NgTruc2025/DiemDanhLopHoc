@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Điểm danh QR và quản lý lớp</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#eef3f1; --card:#ffffff; --ink:#14231f; --muted:#5c6f68; --line:#d7e2dd;
+  --brand:#0b6e5d; --brand-ink:#ffffff; --brand-soft:#dff0ea; --accent:#e8a13a;
+  --ok:#178a4c; --late:#c47b12; --excused:#2f6fb2; --absent:#c0392b; --chip:#eef3f1;
+  --shadow:0 2px 10px rgba(10,50,40,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1714;--card:#17231f;--ink:#e8f1ed;--muted:#9db4ab;--line:#2a3a34;
+  --brand:#159a7f;--brand-soft:#14332b;--chip:#1e2d28;--shadow:none;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+  padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:960px;margin:0 auto;padding:14px 14px 8px}
+header.top{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
+.logo{width:46px;height:46px;border-radius:13px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}
+header.top h1{font-size:20px;margin:0;line-height:1.2;white-space:nowrap}
+header.top p{margin:2px 0 0;color:var(--muted);font-size:13px;white-space:nowrap}
+.sync-pill{margin-left:auto;font-size:12px;font-weight:600;padding:7px 11px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap;border:1px solid var(--line)}
+.sync-pill.on{color:var(--ok);border-color:var(--ok)}
+.sync-pill.wait{color:var(--late);border-color:var(--late)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:16px;margin:0 0 4px}
+.card .sub{color:var(--muted);font-size:13px;margin:0 0 12px;line-height:1.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px}
+.field label{font-size:12px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.field textarea{min-height:84px;resize:vertical;line-height:1.5}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:11px;padding:10px 16px;min-height:44px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.warn{background:var(--accent);border-color:var(--accent);color:#231600}
+.btn.danger{color:var(--absent);border-color:var(--absent)}
+.btn.small{min-height:38px;padding:6px 12px;font-size:13px;border-radius:9px}
+.btn:disabled{opacity:.5;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--chip);border-radius:13px;padding:12px 6px;text-align:center}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted);font-weight:600}
+.stat.ok b{color:var(--ok)} .stat.late b{color:var(--late)} .stat.absent b{color:var(--absent)} .stat.excused b{color:var(--excused)}
+.student{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid var(--line)}
+.student:first-of-type{border-top:none}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:700;display:grid;place-items:center;flex:none;font-size:14px}
+.student .info{flex:1;min-width:0}
+.student .name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.student .meta{font-size:12px;color:var(--muted)}
+.marks{display:flex;gap:6px;flex:none}
+.mark{width:44px;height:44px;border-radius:11px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px;color:var(--muted)}
+.mark.sel-present{background:var(--ok);border-color:var(--ok);color:#fff}
+.mark.sel-late{background:var(--late);border-color:var(--late);color:#fff}
+.mark.sel-excused{background:var(--excused);border-color:var(--excused);color:#fff}
+.mark.sel-absent{background:var(--absent);border-color:var(--absent);color:#fff}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.empty{text-align:center;color:var(--muted);padding:26px 12px;line-height:1.6;font-size:14px}
+.empty b{color:var(--ink);display:block;font-size:16px;margin-bottom:4px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:40;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+nav.tabs .inner{max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs button{background:none;border:none;padding:9px 2px 7px;font-size:12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px}
+nav.tabs button.active{color:var(--brand)}
+nav.tabs svg{width:22px;height:22px}
+.view{display:none}.view.active{display:block}
+#reader{border-radius:14px;overflow:hidden;background:#000;min-height:0}
+#reader video{width:100%!important}
+.scan-msg{margin-top:10px;font-size:14px;font-weight:600;min-height:20px}
+.scan-msg.good{color:var(--ok)} .scan-msg.bad{color:var(--absent)}
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.qr-card{border:1.5px dashed var(--line);border-radius:14px;padding:14px 8px 10px;text-align:center;background:#fff;color:#14231f}
+.qr-card .qr{display:flex;justify-content:center}
+.qr-card .qr img,.qr-card .qr canvas{width:110px!important;height:110px!important}
+.qr-card .n{font-weight:700;font-size:14px;margin-top:9px}
+.qr-card .c{font-size:12px;color:#5c6f68}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;border-top:none}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff}
+.b-present{background:var(--ok)}.b-late{background:var(--late)}.b-excused{background:var(--excused)}.b-absent{background:var(--absent)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre.code{background:#0e1a16;color:#cfe8dc;border-radius:12px;padding:14px;font-size:12px;line-height:1.55;overflow-x:auto;max-height:340px;overflow-y:auto;white-space:pre}
+ol.steps{margin:8px 0;padding-left:22px;line-height:1.75;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(88px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:#14231f;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.modal-bg{position:fixed;inset:0;background:rgba(5,20,15,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));max-height:88vh;overflow-y:auto}
+.modal h3{margin:0 0 14px;font-size:17px}
+.modal .field{margin-bottom:12px}
+@media(min-width:700px){.modal-bg{align-items:center}.modal{border-radius:20px}}
+@media(max-width:520px){.marks{gap:4px}.mark{width:38px;height:44px;font-size:12px}.avatar{width:36px;height:36px}.sync-pill{font-size:11px;padding:6px 8px}header.top{gap:9px}.logo{width:42px;height:42px}.stats{gap:6px}.stat b{font-size:20px}}
+@media print{
+  body{padding:0;background:#fff}
+  header.top,nav.tabs,.no-print{display:none!important}
+  .card{border:none;box-shadow:none;padding:0}
+  .view{display:none!important}
+  #view-classes{display:block!important}
+  #view-classes .card:not(#qrCard){display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>
+    </div>
+    <div>
+      <h1>Điểm danh QR</h1>
+      <p>Quản lý lớp · Google Sheet</p>
+    </div>
+    <span class="sync-pill" id="syncPill">Chưa kết nối Sheet</span>
+  </header>
+
+  <!-- ===== ĐIỂM DANH ===== -->
+  <section class="view active" id="view-attendance">
+    <div class="card">
+      <h2>Buổi học</h2>
+      <p class="sub">Chọn lớp và ngày, quét mã QR của học sinh hoặc chạm nút trạng thái. Dữ liệu tự lưu trên máy và xếp hàng đồng bộ lên Google Sheet.</p>
+      <div class="row">
+        <div class="field"><label for="attClass">Lớp</label><select id="attClass"></select></div>
+        <div class="field"><label for="attDate">Ngày</label><input type="date" id="attDate"></div>
+      </div>
+      <div class="stats" id="attStats"></div>
+      <div class="row no-print">
+        <button class="btn primary" id="btnScan" style="flex:1">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M3 12h18"/></svg>
+          Quét QR điểm danh
+        </button>
+        <button class="btn" id="btnAllPresent">Tất cả có mặt</button>
+      </div>
+      <div id="scanBox" style="display:none;margin-top:14px">
+        <div id="reader"></div>
+        <div class="scan-msg" id="scanMsg" aria-live="polite"></div>
+        <div class="row" style="margin-top:6px">
+          <div class="field"><label for="scanMode">Khi quét được mã</label>
+            <select id="scanMode"><option value="present">Đánh dấu Có mặt</option><option value="late">Đánh dấu Đi trễ</option></select>
+          </div>
+          <button class="btn danger" id="btnStopScan">Tắt camera</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="field"><label for="manualCode">Không có camera? Nhập mã học sinh</label>
+          <input id="manualCode" placeholder="Ví dụ: HS001" autocomplete="off"></div>
+        <button class="btn" id="btnManual">Điểm danh</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="rosterTitle">Danh sách lớp</h2>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--ok)"></i>CM = Có mặt</span>
+        <span><i class="dot" style="background:var(--late)"></i>Trễ = Đi trễ</span>
+        <span><i class="dot" style="background:var(--excused)"></i>CP = Vắng có phép</span>
+        <span><i class="dot" style="background:var(--absent)"></i>KP = Vắng không phép</span>
+      </div>
+      <div id="roster" style="margin-top:8px"></div>
+      <div class="field" style="margin-top:14px">
+        <label for="sessionNote">Ghi chú buổi học</label>
+        <textarea id="sessionNote" placeholder="Nội dung bài học, nhắc việc, nhận xét chung của buổi…"></textarea>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="btnSaveSession" style="flex:1">Lưu buổi học &amp; đồng bộ</button>
+        <button class="btn" id="btnExportDay">Xuất CSV buổi này</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LỚP HỌC ===== -->
+  <section class="view" id="view-classes">
+    <div class="card">
+      <h2>Lớp học</h2>
+      <p class="sub">Tạo lớp, thêm học sinh thủ công hoặc dán danh sách (mỗi dòng một học sinh, có thể kèm mã: <code>HS001, Nguyễn Văn An</code>).</p>
+      <div class="row">
+        <div class="field"><label for="newClassName">Tên lớp mới</label><input id="newClassName" placeholder="Ví dụ: 12T7"></div>
+        <button class="btn primary" id="btnAddClass">Thêm lớp</button>
+      </div>
+      <div id="classList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card" id="studentCard">
+      <h2 id="studentCardTitle">Học sinh</h2>
+      <p class="sub">Mã học sinh là mã in trên thẻ QR. Để trống mã, hệ thống tự cấp mã theo thứ tự.</p>
+      <div class="row">
+        <div class="field" style="flex:2"><label for="stuName">Họ và tên</label><input id="stuName" placeholder="Nguyễn Văn An"></div>
+        <div class="field"><label for="stuCode">Mã (không bắt buộc)</label><input id="stuCode" placeholder="HS001"></div>
+        <button class="btn primary" id="btnAddStudent">Thêm</button>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label for="importText">Nhập nhanh danh sách — dán từ Excel/Word, mỗi dòng một học sinh</label>
+        <textarea id="importText" placeholder="Nguyễn Văn An&#10;Trần Thị Bình&#10;HS003, Lê Văn Cường"></textarea>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="btnImport">Nhập danh sách</button>
+        <div class="field" style="min-width:160px"><label for="stuSearch">Tìm học sinh</label><input id="stuSearch" placeholder="Gõ tên hoặc mã…"></div>
+      </div>
+      <div id="studentList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="qrCard">
+      <h2>Thẻ QR học sinh</h2>
+      <p class="sub no-print">In thẻ QR phát cho học sinh (hoặc chụp màn hình gửi vào nhóm lớp). Khi điểm danh, học sinh giơ thẻ trước camera của giáo viên.</p>
+      <div class="row no-print">
+        <button class="btn primary" id="btnShowQr">Tạo thẻ QR của lớp đang chọn</button>
+        <button class="btn" id="btnPrintQr">Chuẩn bị bản in thẻ QR</button>
+      </div>
+      <div class="qr-grid" id="qrGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===== THỐNG KÊ ===== -->
+  <section class="view" id="view-stats">
+    <div class="card">
+      <h2>Thống kê chuyên cần</h2>
+      <p class="sub">Tổng hợp từ mọi buổi đã điểm danh của lớp đang chọn.</p>
+      <div class="row">
+        <div class="field"><label for="statClass">Lớp</label><select id="statClass"></select></div>
+        <button class="btn" id="btnExportAll">Xuất toàn bộ lịch sử (CSV)</button>
+      </div>
+      <div id="statBody" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Lịch sử buổi học</h2>
+      <p class="sub">Chạm vào một buổi để mở lại và sửa điểm danh.</p>
+      <div id="historyBody"></div>
+    </div>
+  </section>
+
+  <!-- ===== CÀI ĐẶT ===== -->
+  <section class="view" id="view-settings">
+    <div class="card">
+      <h2>Đồng bộ Google Sheet</h2>
+      <p class="sub">Dán URL Web App của Google Apps Script (kết thúc bằng <code>/exec</code>). URL chỉ lưu trên thiết bị này. Chưa cấu hình hoặc mất mạng, ứng dụng vẫn dùng bình thường và tự gửi lại khi có kết nối.</p>
+      <div class="field"><label for="scriptUrl">URL Apps Script Web App</label>
+        <input id="scriptUrl" placeholder="https://script.google.com/macros/s/AKfyc…/exec" autocomplete="off" spellcheck="false"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="btnSaveUrl">Lưu &amp; kiểm tra kết nối</button>
+        <button class="btn" id="btnSyncNow">Đồng bộ ngay</button>
+      </div>
+      <p class="sub" id="syncStatus" style="margin-top:12px" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
+      <h2>Thiết lập Google Sheet (làm một lần)</h2>
+      <ol class="steps">
+        <li>Tạo một Google Sheet mới, đặt tên ví dụ <b>Điểm danh lớp học</b>.</li>
+        <li>Trong Sheet, mở <b>Tiện ích mở rộng → Apps Script</b>.</li>
+        <li>Xóa mã mẫu, dán toàn bộ mã ở khung dưới đây, bấm <b>Lưu</b>.</li>
+        <li>Bấm <b>Triển khai → Triển khai mới → Ứng dụng web</b>; mục “Ai có quyền truy cập” chọn <b>Bất kỳ ai</b>, rồi bấm Triển khai và cấp quyền.</li>
+        <li>Sao chép URL kết thúc bằng <code>/exec</code>, dán vào ô phía trên và bấm <b>Lưu &amp; kiểm tra kết nối</b>.</li>
+      </ol>
+      <pre class="code" id="appsScriptCode"></pre>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="btnCopyScript">Sao chép mã Apps Script</button>
+        <button class="btn" id="btnDownloadScript">Tải file mã (.gs)</button>
+      </div>
+      <p class="sub" style="margin-top:10px">Dữ liệu ghi vào 3 trang tính tự tạo: <b>DiemDanh</b> (từng lượt điểm danh), <b>HocSinh</b> và <b>LopHoc</b>. Gửi lại cùng một bản ghi sẽ cập nhật dòng cũ, không ghi trùng.</p>
+    </div>
+
+    <div class="card">
+      <h2>Đưa ứng dụng lên GitHub Pages</h2>
+      <ol class="steps">
+        <li>Tạo kho GitHub mới, ví dụ <b>DiemDanhLopHoc</b> (Public).</li>
+        <li>Tải file <code>index.html</code> của ứng dụng này lên kho (Add file → Upload files), giữ nguyên tên <code>index.html</code> ở thư mục gốc.</li>
+        <li>Vào <b>Settings → Pages</b>, chọn nhánh <b>main</b>, thư mục <b>/ (root)</b>, bấm Save.</li>
+        <li>Sau khoảng 1 phút, mở địa chỉ <code>https://&lt;tên-github&gt;.github.io/DiemDanhLopHoc/</code> trên điện thoại; camera quét QR hoạt động vì GitHub Pages chạy HTTPS.</li>
+        <li>Mỗi thiết bị dán URL Apps Script một lần ở mục phía trên là dùng chung một Google Sheet.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Sao lưu dữ liệu trên máy</h2>
+      <p class="sub">Xuất toàn bộ lớp, học sinh và lịch sử điểm danh ra file JSON để chuyển sang thiết bị khác hoặc phòng mất dữ liệu trình duyệt.</p>
+      <div class="row">
+        <button class="btn" id="btnBackup">Tải bản sao lưu</button>
+        <label class="btn" for="restoreFile">Khôi phục từ file<input type="file" id="restoreFile" accept=".json,application/json" hidden></label>
+        <button class="btn danger" id="btnWipe">Xóa toàn bộ dữ liệu máy</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="Điều hướng chính">
+  <div class="inner">
+    <button data-view="attendance" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>
+      Điểm danh</button>
+    <button data-view="classes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Lớp học</button>
+    <button data-view="stats">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>
+      Thống kê</button>
+    <button data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Cài đặt</button>
+  </div>
+</nav>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn primary" id="modalOk" style="flex:1">Lưu</button>
+      <button class="btn" id="modalCancel">Hủy</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" aria-live="polite"></div>
+<script>
+"use strict";
+/* ============ Trạng thái & lưu trữ trên máy ============ */
+var LS_KEY = "diemdanh_qr_v1";
+var STATUS = {
+  present:{label:"Có mặt", short:"CM"},
+  late:{label:"Đi trễ", short:"Trễ"},
+  excused:{label:"Vắng có phép", short:"CP"},
+  absent:{label:"Vắng không phép", short:"KP"}
+};
+function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function nowTime(){ var d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function $(id){ return document.getElementById(id); }
+
+var state = load();
+function load(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){ var s = JSON.parse(raw); if(s && s.classes) return s; }
+  }catch(e){}
+  return { classes:[], students:[], sessions:{}, queue:[], settings:{url:""}, ui:{classId:""} };
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} updateSyncPill(); }
+
+function classById(id){ return state.classes.find(function(c){return c.id===id;}); }
+function studentsOf(classId){
+  return state.students.filter(function(s){return s.classId===classId;})
+    .sort(function(a,b){ return a.name.localeCompare(b.name,"vi"); });
+}
+function sessionKey(classId,date){ return classId+"|"+date; }
+function getSession(classId,date,create){
+  var k = sessionKey(classId,date);
+  if(!state.sessions[k] && create){
+    state.sessions[k] = { id:uid("ss_"), classId:classId, date:date, note:"", marks:{} };
+  }
+  return state.sessions[k] || null;
+}
+
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2600);
+}
+
+/* ============ Hàng đợi đồng bộ Google Sheet ============ */
+function enqueue(record){
+  var i = state.queue.findIndex(function(r){ return r.id===record.id; });
+  if(i>=0) state.queue[i]=record; else state.queue.push(record);
+}
+function queueClass(c){ enqueue({id:"lop_"+c.id, type:"class", ts:new Date().toISOString(),
+  data:{id:c.id, name:c.name}}); }
+function queueStudent(s){ var c=classById(s.classId);
+  enqueue({id:"hs_"+s.id, type:"student", ts:new Date().toISOString(),
+  data:{id:s.id, code:s.code, name:s.name, classId:s.classId, className:c?c.name:""}}); }
+function queueMark(session, student){
+  var m = session.marks[student.id]; if(!m) return;
+  var c = classById(session.classId);
+  enqueue({id:"dd_"+session.id+"_"+student.id, type:"attendance", ts:new Date().toISOString(),
+    data:{sessionId:session.id, date:session.date, classId:session.classId, className:c?c.name:"",
+      studentId:student.id, code:student.code, name:student.name,
+      status:STATUS[m.status].label, statusCode:m.status, time:m.time||"", note:session.note||""}});
+}
+function queueSession(session){
+  studentsOf(session.classId).forEach(function(s){ queueMark(session,s); });
+}
+
+var syncing=false;
+function updateSyncPill(){
+  var pill=$("syncPill"), url=state.settings.url, n=state.queue.length;
+  pill.className="sync-pill";
+  if(!url){ pill.textContent = n? ("Chưa kết nối Sheet · "+n+" chờ gửi") : "Chưa kết nối Sheet"; }
+  else if(n){ pill.textContent = "Chờ đồng bộ: "+n+" bản ghi"; pill.classList.add("wait"); }
+  else { pill.textContent="Đã đồng bộ Sheet ✓"; pill.classList.add("on"); }
+  var st=$("syncStatus");
+  if(st){
+    st.textContent = !url
+      ? "Chưa cấu hình URL Apps Script. Dữ liệu đang lưu trên máy này"+(n?(", có "+n+" bản ghi chờ gửi."):" .")
+      : (n? ("Có "+n+" bản ghi đang chờ gửi lên Google Sheet.") : "Mọi dữ liệu đã được gửi lên Google Sheet.");
+  }
+}
+function syncNow(manual){
+  var url=state.settings.url;
+  if(!url){ if(manual) toast("Hãy dán URL Apps Script trước đã"); updateSyncPill(); return Promise.resolve(false); }
+  if(syncing || !state.queue.length){ updateSyncPill(); if(manual && !state.queue.length) toast("Không có dữ liệu chờ gửi"); return Promise.resolve(true); }
+  if(!navigator.onLine){ if(manual) toast("Đang mất mạng — sẽ tự gửi lại khi có kết nối"); return Promise.resolve(false); }
+  syncing=true;
+  var batch = state.queue.slice();
+  return fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({action:"sync",records:batch})})
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      syncing=false;
+      if(res && res.ok){
+        var sent={}; batch.forEach(function(r){sent[r.id]=1;});
+        state.queue = state.queue.filter(function(r){ return !sent[r.id]; });
+        save();
+        if(manual) toast("Đã đồng bộ "+batch.length+" bản ghi lên Google Sheet");
+        if(state.queue.length) return syncNow(false);
+        return true;
+      }
+      if(manual) toast("Sheet trả về lỗi: "+((res&&res.error)||"không rõ"));
+      updateSyncPill(); return false;
+    })
+    .catch(function(){
+      syncing=false; updateSyncPill();
+      if(manual) toast("Chưa gửi được — kiểm tra mạng hoặc URL, dữ liệu vẫn chờ trong hàng đợi");
+      return false;
+    });
+}
+window.addEventListener("online",function(){ syncNow(false); });
+setInterval(function(){ if(state.queue.length) syncNow(false); }, 60000);
+
+/* ============ Điều hướng tab ============ */
+document.querySelectorAll("nav.tabs button").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll("nav.tabs button").forEach(function(b){b.classList.remove("active");});
+    btn.classList.add("active");
+    document.querySelectorAll(".view").forEach(function(v){v.classList.remove("active");});
+    $("view-"+btn.dataset.view).classList.add("active");
+    if(btn.dataset.view!=="attendance") stopScan();
+    if(btn.dataset.view==="stats") renderStats();
+    window.scrollTo(0,0);
+  });
+});
+function goTab(name){
+  document.querySelector('nav.tabs button[data-view="'+name+'"]').click();
+}
+
+/* ============ Chọn lớp dùng chung ============ */
+function fillClassSelects(){
+  var opts = state.classes.length
+    ? state.classes.map(function(c){ return '<option value="'+c.id+'">'+esc(c.name)+'</option>'; }).join("")
+    : '<option value="">— Chưa có lớp —</option>';
+  ["attClass","statClass"].forEach(function(id){
+    var sel=$(id); sel.innerHTML=opts;
+    if(state.ui.classId && classById(state.ui.classId)) sel.value=state.ui.classId;
+  });
+}
+function currentClassId(){ return $("attClass").value || state.ui.classId || ""; }
+function setCurrentClass(id){
+  state.ui.classId=id; save();
+  ["attClass","statClass"].forEach(function(x){ if($(x).value!==id) $(x).value=id; });
+  renderAttendance(); renderClasses(); renderStats();
+}
+$("attClass").addEventListener("change",function(){ setCurrentClass(this.value); });
+$("statClass").addEventListener("change",function(){ setCurrentClass(this.value); });
+$("attDate").addEventListener("change",renderAttendance);
+
+/* ============ Điểm danh ============ */
+function initials(name){
+  var parts=name.trim().split(/\s+/);
+  return ((parts[0]||"")[0]||"")+((parts[parts.length-1]||"")[0]||"");
+}
+function renderAttendance(){
+  var classId=currentClassId(), date=$("attDate").value||todayStr();
+  var cls=classById(classId), list=studentsOf(classId);
+  var session=getSession(classId,date,false);
+  var counts={present:0,late:0,excused:0,absent:0};
+  list.forEach(function(s){
+    var m=session&&session.marks[s.id];
+    if(m&&counts[m.status]!==undefined) counts[m.status]++;
+  });
+  $("attStats").innerHTML =
+    '<div class="stat ok"><b>'+counts.present+'</b><span>Có mặt</span></div>'+
+    '<div class="stat late"><b>'+counts.late+'</b><span>Đi trễ</span></div>'+
+    '<div class="stat excused"><b>'+counts.excused+'</b><span>Vắng có phép</span></div>'+
+    '<div class="stat absent"><b>'+counts.absent+'</b><span>Vắng không phép</span></div>';
+  $("rosterTitle").textContent = cls ? ("Danh sách lớp "+cls.name+" · "+list.length+" học sinh") : "Danh sách lớp";
+  $("sessionNote").value = session? (session.note||"") : "";
+  if(!cls){
+    $("roster").innerHTML='<div class="empty"><b>Chưa có lớp nào</b>Vào tab Lớp học để tạo lớp và thêm học sinh trước.</div>';
+    return;
+  }
+  if(!list.length){
+    $("roster").innerHTML='<div class="empty"><b>Lớp '+esc(cls.name)+' chưa có học sinh</b>Vào tab Lớp học để thêm hoặc dán danh sách.</div>';
+    return;
+  }
+  $("roster").innerHTML=list.map(function(s){
+    var m=session&&session.marks[s.id];
+    var btns=Object.keys(STATUS).map(function(k){
+      return '<button class="mark'+(m&&m.status===k?" sel-"+k:"")+'" data-student="'+s.id+'" data-status="'+k+'" aria-label="'+STATUS[k].label+' — '+esc(s.name)+'">'+STATUS[k].short+'</button>';
+    }).join("");
+    return '<div class="student"><div class="avatar">'+esc(initials(s.name).toUpperCase())+'</div>'+
+      '<div class="info"><div class="name">'+esc(s.name)+'</div>'+
+      '<div class="meta">'+esc(s.code)+(m&&m.time?(" · "+esc(m.time)):"")+'</div></div>'+
+      '<div class="marks">'+btns+'</div></div>';
+  }).join("");
+  $("roster").querySelectorAll(".mark").forEach(function(b){
+    b.addEventListener("click",function(){
+      markStudent(b.dataset.student,b.dataset.status,true);
+    });
+  });
+}
+function markStudent(studentId,status,announce){
+  var classId=currentClassId(), date=$("attDate").value||todayStr();
+  var student=state.students.find(function(s){return s.id===studentId;});
+  if(!student) return false;
+  var session=getSession(classId,date,true);
+  var prev=session.marks[studentId];
+  if(prev&&prev.status===status&&announce){ /* chạm lại để bỏ đánh dấu */
+    delete session.marks[studentId];
+    enqueue({id:"dd_"+session.id+"_"+studentId,type:"attendance",ts:new Date().toISOString(),
+      data:{sessionId:session.id,date:date,classId:classId,className:(classById(classId)||{}).name||"",
+        studentId:studentId,code:student.code,name:student.name,status:"Chưa điểm danh",statusCode:"",time:"",note:session.note||""}});
+  }else{
+    session.marks[studentId]={status:status,time:nowTime()};
+    queueMark(session,student);
+    if(announce) toast(student.name+" — "+STATUS[status].label);
+  }
+  save(); renderAttendance(); syncNow(false);
+  return true;
+}
+$("btnAllPresent").addEventListener("click",function(){
+  var classId=currentClassId(); if(!classId){ toast("Chưa chọn lớp"); return; }
+  var session=getSession(classId,$("attDate").value||todayStr(),true);
+  studentsOf(classId).forEach(function(s){
+    if(!session.marks[s.id]){ session.marks[s.id]={status:"present",time:nowTime()}; queueMark(session,s); }
+  });
+  save(); renderAttendance(); syncNow(false); toast("Đã đánh dấu tất cả chưa điểm danh là Có mặt");
+});
+$("sessionNote").addEventListener("change",function(){
+  var classId=currentClassId(); if(!classId) return;
+  var session=getSession(classId,$("attDate").value||todayStr(),true);
+  session.note=this.value; queueSession(session); save(); syncNow(false);
+});
+$("btnSaveSession").addEventListener("click",function(){
+  var classId=currentClassId(); if(!classId){ toast("Chưa chọn lớp"); return; }
+  var session=getSession(classId,$("attDate").value||todayStr(),true);
+  session.note=$("sessionNote").value;
+  queueSession(session); save();
+  toast("Đã lưu buổi học trên máy");
+  syncNow(true);
+});
+function findByCode(raw){
+  var code=String(raw||"").trim();
+  if(code.indexOf("DDQR:")===0) code=code.slice(5).trim();
+  var classId=currentClassId();
+  return state.students.find(function(s){ return s.classId===classId && s.code.toLowerCase()===code.toLowerCase(); })
+      || state.students.find(function(s){ return s.code.toLowerCase()===code.toLowerCase(); });
+}
+$("btnManual").addEventListener("click",function(){
+  var s=findByCode($("manualCode").value);
+  if(!s){ toast("Không tìm thấy mã học sinh này"); return; }
+  if(s.classId!==currentClassId()) setCurrentClass(s.classId);
+  markStudent(s.id,$("scanMode").value,false);
+  toast(s.name+" — "+STATUS[$("scanMode").value].label);
+  $("manualCode").value="";
+});
+$("manualCode").addEventListener("keydown",function(e){ if(e.key==="Enter") $("btnManual").click(); });
+</script>
+<script>
+"use strict";
+/* ============ Quét QR bằng camera ============ */
+var scanner=null, scanning=false, lastScan={code:"",at:0};
+function scanMsg(text,cls){ var m=$("scanMsg"); m.textContent=text; m.className="scan-msg "+(cls||""); }
+function startScan(){
+  if(!currentClassId()){ toast("Hãy tạo và chọn lớp trước"); goTab("classes"); return; }
+  if(typeof Html5Qrcode==="undefined"){ toast("Chưa tải được thư viện quét QR — kiểm tra mạng rồi thử lại"); return; }
+  $("scanBox").style.display="block";
+  scanMsg("Đang mở camera…","");
+  if(!scanner) scanner=new Html5Qrcode("reader");
+  scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:240}},
+    function(decoded){
+      var now=Date.now();
+      if(decoded===lastScan.code && now-lastScan.at<2500) return;
+      lastScan={code:decoded,at:now};
+      var s=findByCode(decoded);
+      if(!s){ scanMsg("Mã không thuộc danh sách: "+decoded,"bad"); return; }
+      if(s.classId!==currentClassId()) setCurrentClass(s.classId);
+      var status=$("scanMode").value;
+      markStudent(s.id,status,false);
+      scanMsg("✓ "+s.name+" ("+s.code+") — "+STATUS[status].label+" lúc "+nowTime(),"good");
+      if(navigator.vibrate) navigator.vibrate(80);
+    },
+    function(){})
+  .then(function(){ scanning=true; scanMsg("Đưa thẻ QR của học sinh vào khung hình",""); })
+  .catch(function(err){
+    scanMsg("Không mở được camera. Hãy cấp quyền camera cho trình duyệt (trang cần chạy HTTPS, như GitHub Pages), hoặc nhập mã thủ công bên dưới.","bad");
+  });
+}
+function stopScan(){
+  if(scanner&&scanning){ scanner.stop().catch(function(){}); scanning=false; }
+  var box=$("scanBox"); if(box) box.style.display="none";
+}
+$("btnScan").addEventListener("click",startScan);
+$("btnStopScan").addEventListener("click",stopScan);
+
+/* ============ Lớp học & học sinh ============ */
+function nextCode(classId){
+  var used={}; state.students.forEach(function(s){used[s.code.toLowerCase()]=1;});
+  var cls=classById(classId), prefix=(cls?cls.name.replace(/[^A-Za-z0-9]/g,""):"HS")||"HS";
+  var n=1, code;
+  do{ code=prefix+"-"+String(n).padStart(3,"0"); n++; }while(used[code.toLowerCase()]);
+  return code;
+}
+function addStudent(classId,name,code){
+  name=String(name||"").trim(); if(!name) return null;
+  code=String(code||"").trim()||nextCode(classId);
+  if(state.students.some(function(s){return s.code.toLowerCase()===code.toLowerCase();})) code=nextCode(classId);
+  var s={id:uid("hs_"),classId:classId,name:name,code:code};
+  state.students.push(s); queueStudent(s);
+  return s;
+}
+$("btnAddClass").addEventListener("click",function(){
+  var name=$("newClassName").value.trim();
+  if(!name){ toast("Nhập tên lớp trước đã"); return; }
+  if(state.classes.some(function(c){return c.name.toLowerCase()===name.toLowerCase();})){ toast("Lớp "+name+" đã có rồi"); return; }
+  var c={id:uid("lop_"),name:name};
+  state.classes.push(c); queueClass(c);
+  $("newClassName").value="";
+  fillClassSelects(); setCurrentClass(c.id); syncNow(false);
+  toast("Đã tạo lớp "+name);
+});
+$("newClassName").addEventListener("keydown",function(e){ if(e.key==="Enter") $("btnAddClass").click(); });
+
+function renderClasses(){
+  var classId=currentClassId();
+  if(!state.classes.length){
+    $("classList").innerHTML='<div class="empty"><b>Chưa có lớp nào</b>Tạo lớp đầu tiên ở ô phía trên, ví dụ 12T7.</div>';
+  }else{
+    $("classList").innerHTML=state.classes.map(function(c){
+      var n=studentsOf(c.id).length;
+      return '<div class="student"><div class="avatar">'+esc(c.name.slice(0,2).toUpperCase())+'</div>'+
+        '<div class="info"><div class="name">Lớp '+esc(c.name)+(c.id===classId?' <span class="badge b-present">Đang chọn</span>':"")+'</div>'+
+        '<div class="meta">'+n+' học sinh</div></div>'+
+        (c.id!==classId?'<button class="btn small" data-pick="'+c.id+'">Chọn</button>':"")+
+        '<button class="btn small" data-rename="'+c.id+'">Đổi tên</button>'+
+        '<button class="btn small danger" data-delclass="'+c.id+'">Xóa</button></div>';
+    }).join("");
+    $("classList").querySelectorAll("[data-pick]").forEach(function(b){
+      b.addEventListener("click",function(){ setCurrentClass(b.dataset.pick); toast("Đã chọn lớp "+classById(b.dataset.pick).name); });
+    });
+    $("classList").querySelectorAll("[data-rename]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var c=classById(b.dataset.rename);
+        openModal("Đổi tên lớp",[{id:"name",label:"Tên lớp",value:c.name}],function(v){
+          if(!v.name.trim()) return;
+          c.name=v.name.trim(); queueClass(c); fillClassSelects(); save(); renderClasses(); renderAttendance(); syncNow(false);
+        });
+      });
+    });
+    $("classList").querySelectorAll("[data-delclass]").forEach(function(b){
+      b.addEventListener("click",function(){
+        var c=classById(b.dataset.delclass);
+        openConfirm("Xóa lớp "+c.name+"?", "Toàn bộ học sinh và lịch sử điểm danh của lớp này trên máy sẽ bị xóa. Dữ liệu đã gửi lên Google Sheet vẫn còn nguyên.",function(){
+          state.students=state.students.filter(function(s){return s.classId!==c.id;});
+          Object.keys(state.sessions).forEach(function(k){ if(state.sessions[k].classId===c.id) delete state.sessions[k]; });
+          state.classes=state.classes.filter(function(x){return x.id!==c.id;});
+          if(state.ui.classId===c.id) state.ui.classId=state.classes.length?state.classes[0].id:"";
+          fillClassSelects(); save(); setCurrentClass(state.ui.classId);
+          toast("Đã xóa lớp "+c.name);
+        });
+      });
+    });
+  }
+  renderStudents();
+}
+function renderStudents(){
+  var classId=currentClassId(), cls=classById(classId);
+  $("studentCardTitle").textContent = cls? ("Học sinh lớp "+cls.name) : "Học sinh";
+  var q=($("stuSearch").value||"").trim().toLowerCase();
+  var list=studentsOf(classId).filter(function(s){
+    return !q || s.name.toLowerCase().indexOf(q)>=0 || s.code.toLowerCase().indexOf(q)>=0;
+  });
+  if(!cls){ $("studentList").innerHTML='<div class="empty">Tạo lớp trước, rồi thêm học sinh vào đây.</div>'; return; }
+  if(!list.length){ $("studentList").innerHTML='<div class="empty">'+(q?"Không tìm thấy học sinh nào khớp.":"Lớp chưa có học sinh. Thêm từng em hoặc dán cả danh sách ở ô phía trên.")+'</div>'; return; }
+  $("studentList").innerHTML=list.map(function(s,i){
+    return '<div class="student"><div class="avatar">'+esc(initials(s.name).toUpperCase())+'</div>'+
+      '<div class="info"><div class="name">'+(i+1)+'. '+esc(s.name)+'</div><div class="meta">Mã QR: '+esc(s.code)+'</div></div>'+
+      '<button class="btn small" data-editstu="'+s.id+'">Sửa</button>'+
+      '<button class="btn small danger" data-delstu="'+s.id+'">Xóa</button></div>';
+  }).join("");
+  $("studentList").querySelectorAll("[data-editstu]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var s=state.students.find(function(x){return x.id===b.dataset.editstu;});
+      openModal("Sửa học sinh",[
+        {id:"name",label:"Họ và tên",value:s.name},
+        {id:"code",label:"Mã QR",value:s.code}
+      ],function(v){
+        if(!v.name.trim()) return;
+        var code=v.code.trim()||s.code;
+        if(state.students.some(function(x){return x.id!==s.id&&x.code.toLowerCase()===code.toLowerCase();})){
+          toast("Mã "+code+" đã có học sinh khác dùng"); return;
+        }
+        s.name=v.name.trim(); s.code=code; queueStudent(s);
+        save(); renderStudents(); renderAttendance(); syncNow(false);
+      });
+    });
+  });
+  $("studentList").querySelectorAll("[data-delstu]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var s=state.students.find(function(x){return x.id===b.dataset.delstu;});
+      openConfirm("Xóa học sinh "+s.name+"?","Lịch sử điểm danh của em này trên máy cũng bị xóa.",function(){
+        state.students=state.students.filter(function(x){return x.id!==s.id;});
+        Object.keys(state.sessions).forEach(function(k){ delete state.sessions[k].marks[s.id]; });
+        save(); renderClasses(); renderAttendance();
+      });
+    });
+  });
+}
+$("stuSearch").addEventListener("input",renderStudents);
+$("btnAddStudent").addEventListener("click",function(){
+  var classId=currentClassId();
+  if(!classId){ toast("Tạo và chọn lớp trước đã"); return; }
+  var s=addStudent(classId,$("stuName").value,$("stuCode").value);
+  if(!s){ toast("Nhập họ tên học sinh trước đã"); return; }
+  $("stuName").value=""; $("stuCode").value="";
+  save(); renderClasses(); renderAttendance(); syncNow(false);
+  toast("Đã thêm "+s.name+" · mã "+s.code);
+});
+$("stuName").addEventListener("keydown",function(e){ if(e.key==="Enter") $("btnAddStudent").click(); });
+$("btnImport").addEventListener("click",function(){
+  var classId=currentClassId();
+  if(!classId){ toast("Tạo và chọn lớp trước đã"); return; }
+  var lines=$("importText").value.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+  if(!lines.length){ toast("Dán danh sách vào ô phía trên trước đã"); return; }
+  var added=0;
+  lines.forEach(function(line){
+    var parts=line.split(/[,\t;]/).map(function(p){return p.trim();}).filter(Boolean);
+    var name,code="";
+    if(parts.length>=2 && /^[A-Za-z0-9\-_.]+$/.test(parts[0]) && !/\s/.test(parts[0])){ code=parts[0]; name=parts.slice(1).join(" "); }
+    else if(parts.length>=2 && /^[A-Za-z0-9\-_.]+$/.test(parts[parts.length-1]) && !/\s/.test(parts[parts.length-1])){ code=parts[parts.length-1]; name=parts.slice(0,-1).join(" "); }
+    else name=line.replace(/^\d+[.)]\s*/,"");
+    if(addStudent(classId,name,code)) added++;
+  });
+  $("importText").value="";
+  save(); renderClasses(); renderAttendance(); syncNow(false);
+  toast("Đã nhập "+added+" học sinh vào lớp "+classById(classId).name);
+});
+
+/* ============ Thẻ QR ============ */
+$("btnShowQr").addEventListener("click",function(){
+  var classId=currentClassId(), cls=classById(classId), list=studentsOf(classId);
+  if(!cls||!list.length){ toast("Lớp đang chọn chưa có học sinh"); return; }
+  if(typeof QRCode==="undefined"){ toast("Chưa tải được thư viện tạo QR — kiểm tra mạng rồi thử lại"); return; }
+  $("qrGrid").innerHTML=list.map(function(s){
+    return '<div class="qr-card"><div class="qr" id="qr-'+s.id+'"></div>'+
+      '<div class="n">'+esc(s.name)+'</div><div class="c">Lớp '+esc(cls.name)+' · '+esc(s.code)+'</div></div>';
+  }).join("");
+  list.forEach(function(s){
+    new QRCode($("qr-"+s.id),{text:"DDQR:"+s.code,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+  });
+  toast("Đã tạo "+list.length+" thẻ QR — bấm Chuẩn bị bản in để in phát cho học sinh");
+});
+$("btnPrintQr").addEventListener("click",function(){
+  if(!$("qrGrid").children.length){ $("btnShowQr").click(); }
+  if(!$("qrGrid").children.length) return;
+  $("qrCard").scrollIntoView({behavior:"smooth"});
+  toast("Bản in đã sẵn sàng: trên máy tính bấm Ctrl+P, trên điện thoại chọn Chia sẻ → In. Chỉ các thẻ QR được in.");
+});
+
+/* ============ Thống kê & lịch sử ============ */
+function renderStats(){
+  var classId=$("statClass").value||currentClassId(), cls=classById(classId);
+  var list=studentsOf(classId);
+  var sessions=Object.values(state.sessions).filter(function(s){return s.classId===classId;})
+    .sort(function(a,b){return b.date.localeCompare(a.date);});
+  if(!cls||!list.length){
+    $("statBody").innerHTML='<div class="empty">Chưa có lớp hoặc học sinh để thống kê.</div>';
+    $("historyBody").innerHTML="";
+    return;
+  }
+  var rows=list.map(function(s){
+    var c={present:0,late:0,excused:0,absent:0,total:0};
+    sessions.forEach(function(ss){
+      var m=ss.marks[s.id];
+      if(m){ c[m.status]++; c.total++; }
+    });
+    var rate=c.total? Math.round((c.present+c.late)/c.total*100):0;
+    return {s:s,c:c,rate:rate};
+  }).sort(function(a,b){ return (b.c.absent+b.c.excused)-(a.c.absent+a.c.excused); });
+  $("statBody").innerHTML=
+    '<p class="sub">Lớp <b>'+esc(cls.name)+'</b> · '+list.length+' học sinh · '+sessions.length+' buổi đã điểm danh. Xếp theo số buổi vắng nhiều nhất.</p>'+
+    '<div style="overflow-x:auto"><table><thead><tr><th>Học sinh</th><th>Có mặt</th><th>Trễ</th><th>Có phép</th><th>Không phép</th><th>Tỉ lệ đi học</th></tr></thead><tbody>'+
+    rows.map(function(r){
+      return '<tr><td><b>'+esc(r.s.name)+'</b><br><span style="color:var(--muted);font-size:12px">'+esc(r.s.code)+'</span></td>'+
+        '<td>'+r.c.present+'</td><td>'+r.c.late+'</td><td>'+r.c.excused+'</td><td>'+r.c.absent+'</td>'+
+        '<td><b>'+(r.c.total?r.rate+"%":"—")+'</b></td></tr>';
+    }).join("")+'</tbody></table></div>';
+  $("historyBody").innerHTML = sessions.length? sessions.map(function(ss){
+    var c={present:0,late:0,excused:0,absent:0};
+    Object.values(ss.marks).forEach(function(m){ if(c[m.status]!==undefined) c[m.status]++; });
+    var d=ss.date.split("-").reverse().join("/");
+    return '<div class="student"><div class="info"><div class="name">Buổi '+d+'</div>'+
+      '<div class="meta">Có mặt '+c.present+' · Trễ '+c.late+' · Có phép '+c.excused+' · Không phép '+c.absent+
+      (ss.note?(" · "+esc(ss.note)):"")+'</div></div>'+
+      '<button class="btn small" data-open-session="'+ss.date+'">Mở buổi</button></div>';
+  }).join("") : '<div class="empty">Chưa có buổi điểm danh nào của lớp này.</div>';
+  $("historyBody").querySelectorAll("[data-open-session]").forEach(function(b){
+    b.addEventListener("click",function(){
+      $("attDate").value=b.dataset.openSession;
+      goTab("attendance"); renderAttendance();
+    });
+  });
+}
+
+/* ============ Xuất CSV / sao lưu ============ */
+function download(name,content,type){
+  var blob=new Blob([content],{type:type||"text/plain;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },400);
+}
+function csvCell(v){ v=String(v==null?"":v); return /[",\n]/.test(v)? '"'+v.replace(/"/g,'""')+'"' : v; }
+$("btnExportDay").addEventListener("click",function(){
+  var classId=currentClassId(), cls=classById(classId), date=$("attDate").value||todayStr();
+  if(!cls){ toast("Chưa chọn lớp"); return; }
+  var session=getSession(classId,date,false);
+  var lines=[["Ngày","Lớp","Mã học sinh","Họ và tên","Trạng thái","Giờ điểm danh","Ghi chú buổi"].join(",")];
+  studentsOf(classId).forEach(function(s){
+    var m=session&&session.marks[s.id];
+    lines.push([date,cls.name,s.code,s.name,m?STATUS[m.status].label:"Chưa điểm danh",m?(m.time||""):"",session?(session.note||""):""].map(csvCell).join(","));
+  });
+  download("diem-danh-"+cls.name+"-"+date+".csv","\uFEFF"+lines.join("\r\n"),"text/csv;charset=utf-8");
+  toast("Đã xuất file CSV buổi "+date.split("-").reverse().join("/"));
+});
+$("btnExportAll").addEventListener("click",function(){
+  var lines=[["Ngày","Lớp","Mã học sinh","Họ và tên","Trạng thái","Giờ điểm danh","Ghi chú buổi"].join(",")];
+  Object.values(state.sessions).sort(function(a,b){return a.date.localeCompare(b.date);}).forEach(function(ss){
+    var cls=classById(ss.classId);
+    studentsOf(ss.classId).forEach(function(s){
+      var m=ss.marks[s.id]; if(!m) return;
+      lines.push([ss.date,cls?cls.name:"",s.code,s.name,STATUS[m.status].label,m.time||"",ss.note||""].map(csvCell).join(","));
+    });
+  });
+  if(lines.length<2){ toast("Chưa có dữ liệu điểm danh để xuất"); return; }
+  download("lich-su-diem-danh.csv","\uFEFF"+lines.join("\r\n"),"text/csv;charset=utf-8");
+  toast("Đã xuất toàn bộ lịch sử điểm danh");
+});
+$("btnBackup").addEventListener("click",function(){
+  download("sao-luu-diem-danh-"+todayStr()+".json",JSON.stringify(state,null,2),"application/json");
+  toast("Đã tải bản sao lưu");
+});
+$("restoreFile").addEventListener("change",function(){
+  var f=this.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var s=JSON.parse(reader.result);
+      if(!s||!Array.isArray(s.classes)||!Array.isArray(s.students)) throw new Error("bad");
+      state=s; state.queue=state.queue||[]; state.settings=state.settings||{url:""}; state.ui=state.ui||{classId:""};
+      save(); init();
+      toast("Đã khôi phục dữ liệu từ file sao lưu");
+    }catch(e){ toast("File sao lưu không hợp lệ"); }
+  };
+  reader.readAsText(f);
+  this.value="";
+});
+$("btnWipe").addEventListener("click",function(){
+  openConfirm("Xóa toàn bộ dữ liệu trên máy?","Lớp, học sinh, lịch sử điểm danh và hàng đợi chưa gửi trên thiết bị này sẽ bị xóa. Dữ liệu đã lên Google Sheet không bị ảnh hưởng.",function(){
+    var url=state.settings.url;
+    state={classes:[],students:[],sessions:{},queue:[],settings:{url:url},ui:{classId:""}};
+    save(); init(); toast("Đã xóa dữ liệu trên máy (giữ lại URL Google Sheet)");
+  });
+});
+</script>
+<script>
+"use strict";
+/* ============ Hộp thoại ============ */
+var modalCallback=null;
+function openModal(title,fields,cb){
+  $("modalTitle").textContent=title;
+  $("modalBody").innerHTML=fields.map(function(f){
+    return '<div class="field"><label for="mf-'+f.id+'">'+esc(f.label)+'</label>'+
+      '<input id="mf-'+f.id+'" value="'+esc(f.value||"")+'"></div>';
+  }).join("");
+  $("modalOk").textContent="Lưu";
+  modalCallback=function(){
+    var v={}; fields.forEach(function(f){ v[f.id]=$("mf-"+f.id).value; });
+    cb(v);
+  };
+  $("modalBg").classList.add("open");
+  var first=$("modalBody").querySelector("input"); if(first) first.focus();
+}
+function openConfirm(title,text,cb){
+  $("modalTitle").textContent=title;
+  $("modalBody").innerHTML='<p style="line-height:1.6;color:var(--muted);margin:0 0 8px">'+esc(text)+'</p>';
+  $("modalOk").textContent="Đồng ý";
+  modalCallback=cb;
+  $("modalBg").classList.add("open");
+}
+function closeModal(){ $("modalBg").classList.remove("open"); modalCallback=null; }
+$("modalOk").addEventListener("click",function(){ var cb=modalCallback; closeModal(); if(cb) cb(); });
+$("modalCancel").addEventListener("click",closeModal);
+$("modalBg").addEventListener("click",function(e){ if(e.target===this) closeModal(); });
+
+/* ============ Mã Apps Script mẫu ============ */
+var APPS_SCRIPT = [
+"/**",
+" * Điểm danh QR + quản lý lớp — Apps Script nhận dữ liệu từ web GitHub Pages.",
+" * Dán toàn bộ mã này vào Tiện ích mở rộng > Apps Script của Google Sheet,",
+" * rồi Triển khai > Ứng dụng web (quyền truy cập: Bất kỳ ai).",
+" */",
+"",
+"function doGet(e) {",
+"  return jsonOut_({ ok: true, message: 'OK - Web App diem danh dang hoat dong', time: new Date().toISOString() });",
+"}",
+"",
+"function doPost(e) {",
+"  var lock = LockService.getScriptLock();",
+"  lock.waitLock(30000);",
+"  try {",
+"    var payload = JSON.parse(e.postData.contents);",
+"    var records = payload.records || [];",
+"    var ss = SpreadsheetApp.getActiveSpreadsheet();",
+"    var done = 0;",
+"    for (var i = 0; i < records.length; i++) {",
+"      upsertRecord_(ss, records[i]);",
+"      done++;",
+"    }",
+"    return jsonOut_({ ok: true, received: done });",
+"  } catch (err) {",
+"    return jsonOut_({ ok: false, error: String(err) });",
+"  } finally {",
+"    lock.releaseLock();",
+"  }",
+"}",
+"",
+"function jsonOut_(obj) {",
+"  return ContentService.createTextOutput(JSON.stringify(obj))",
+"    .setMimeType(ContentService.MimeType.JSON);",
+"}",
+"",
+"var SHEETS_ = {",
+"  attendance: { name: 'DiemDanh',",
+"    headers: ['MaBanGhi','Ngay','Lop','MaHocSinh','HoTen','TrangThai','GioDiemDanh','GhiChuBuoi','CapNhatLuc'],",
+"    row: function (r) { var d = r.data; return [r.id, d.date, d.className, d.code, d.name, d.status, d.time, d.note, r.ts]; } },",
+"  student: { name: 'HocSinh',",
+"    headers: ['MaBanGhi','MaHocSinh','HoTen','Lop','CapNhatLuc'],",
+"    row: function (r) { var d = r.data; return [r.id, d.code, d.name, d.className, r.ts]; } },",
+"  class: { name: 'LopHoc',",
+"    headers: ['MaBanGhi','TenLop','CapNhatLuc'],",
+"    row: function (r) { var d = r.data; return [r.id, d.name, r.ts]; } }",
+"};",
+"",
+"function upsertRecord_(ss, record) {",
+"  var cfg = SHEETS_[record.type];",
+"  if (!cfg) return;",
+"  var sheet = ss.getSheetByName(cfg.name);",
+"  if (!sheet) {",
+"    sheet = ss.insertSheet(cfg.name);",
+"    sheet.appendRow(cfg.headers);",
+"    sheet.setFrozenRows(1);",
+"  }",
+"  var values = cfg.row(record);",
+"  var lastRow = sheet.getLastRow();",
+"  if (lastRow > 1) {",
+"    var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();",
+"    for (var i = 0; i < ids.length; i++) {",
+"      if (ids[i][0] === record.id) {",
+"        sheet.getRange(i + 2, 1, 1, values.length).setValues([values]);",
+"        return; // da co: cap nhat dong cu, khong ghi trung",
+"      }",
+"    }",
+"  }",
+"  sheet.appendRow(values);",
+"}"
+].join("\n");
+$("appsScriptCode").textContent = APPS_SCRIPT;
+$("btnCopyScript").addEventListener("click",function(){
+  function done(){ toast("Đã sao chép mã Apps Script — dán vào Apps Script của Google Sheet"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(APPS_SCRIPT).then(done).catch(function(){ fallbackCopy(); });
+  } else fallbackCopy();
+  function fallbackCopy(){
+    var ta=document.createElement("textarea");
+    ta.value=APPS_SCRIPT; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Không sao chép tự động được — hãy chọn và sao chép thủ công"); }
+    ta.remove();
+  }
+});
+$("btnDownloadScript").addEventListener("click",function(){
+  download("Code-diem-danh.gs",APPS_SCRIPT,"text/plain;charset=utf-8");
+  toast("Đã tải file mã Apps Script");
+});
+
+/* ============ Cài đặt đồng bộ ============ */
+$("btnSaveUrl").addEventListener("click",function(){
+  var url=$("scriptUrl").value.trim();
+  if(url && url.indexOf("https://script.google.com/")!==0){
+    toast("URL chưa đúng dạng script.google.com — kiểm tra lại"); return;
+  }
+  if(url && url.slice(-5)!=="/exec"){
+    toast("URL cần kết thúc bằng /exec (URL triển khai Web App)"); return;
+  }
+  state.settings.url=url; save();
+  if(!url){ toast("Đã xóa cấu hình Google Sheet"); return; }
+  toast("Đang kiểm tra kết nối…");
+  fetch(url+"?action=ping",{method:"GET"})
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(res && res.ok){
+        toast("Kết nối Google Sheet thành công ✓");
+        syncNow(true);
+      }else toast("Web App trả về không đúng định dạng — kiểm tra lại mã Apps Script");
+    })
+    .catch(function(){
+      toast("Chưa kết nối được. Kiểm tra: đã triển khai Web App với quyền 'Bất kỳ ai' chưa, và URL có đúng /exec không");
+    });
+});
+$("btnSyncNow").addEventListener("click",function(){
+  if(!state.queue.length && state.settings.url){
+    /* Gửi lại toàn bộ để Sheet chắc chắn đủ dữ liệu */
+    state.classes.forEach(queueClass);
+    state.students.forEach(queueStudent);
+    Object.values(state.sessions).forEach(queueSession);
+    save();
+    toast("Đang gửi lại toàn bộ dữ liệu để đối chiếu với Sheet…");
+  }
+  syncNow(true);
+});
+
+/* ============ Khởi tạo ============ */
+function init(){
+  if(!$("attDate").value) $("attDate").value=todayStr();
+  if(!state.ui.classId && state.classes.length) state.ui.classId=state.classes[0].id;
+  fillClassSelects();
+  $("scriptUrl").value=state.settings.url||"";
+  renderAttendance(); renderClasses(); renderStats(); updateSyncPill();
+  if(state.queue.length) syncNow(false);
+}
+init();
+</script>
+</body>
+</html>
